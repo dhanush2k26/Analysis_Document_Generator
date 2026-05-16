@@ -351,6 +351,7 @@ function normalizeForTemplate(data) {
     proposalStructure: data.proposalStructure,
     rootCauseAnalysis: data.rootCauseAnalysis,
     analyzedEnvironment: data.analyzedEnvironment,
+    failedTicketNotes: data.failedTicketNotes,
     testEnvironment: data.testEnvironment,
     currentBehavior: data.currentBehavior,
     expectedBehavior: data.expectedBehavior,
