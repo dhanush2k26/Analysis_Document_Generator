@@ -1,4 +1,4 @@
-﻿console.log('form.js loaded at', new Date().toISOString());
+console.log('form.js loaded at', new Date().toISOString());
 
 const STORAGE_KEYS = {
   JIRA_DATA: "jiraData",
@@ -67,30 +67,180 @@ function toPrettyDate(isoDate) {
   return d.toLocaleDateString();
 }
 
+const RTE_FIELDS = [
+  "requirementsOverview",
+  "existingStructure",
+  "whyNotWorking",
+  "proposalStructure",
+  "rootCauseAnalysis",
+  "analyzedEnvironment",
+  "failedTicketNotes"
+];
+
+const rteEditors = {};
+
+function initRichTextEditors() {
+  RTE_FIELDS.forEach((id) => {
+    const textarea = document.getElementById(id);
+    if (!textarea) return;
+
+    // Hide original textarea
+    textarea.style.display = "none";
+
+    // Create container
+    const container = document.createElement("div");
+    container.className = "rte-container";
+
+    // Create toolbar
+    const toolbar = document.createElement("div");
+    toolbar.className = "rte-toolbar";
+
+    // Helper to create toolbar button
+    function createButton(text, command, title) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "rte-btn";
+      btn.innerHTML = text;
+      btn.title = title || "";
+      btn.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        document.execCommand(command, false, null);
+        editor.focus();
+        updateToolbarState();
+      });
+      return btn;
+    }
+
+    const btnBold = createButton("<b>B</b>", "bold", "Bold (Ctrl+B)");
+    const btnItalic = createButton("<i>I</i>", "italic", "Italic (Ctrl+I)");
+    const btnBullet = createButton("• Bullet", "insertUnorderedList", "Bullet List");
+    const btnNumber = createButton("1. Number", "insertOrderedList", "Numbered List");
+    const btnUndo = createButton("↶ Undo", "undo", "Undo");
+    const btnRedo = createButton("↷ Redo", "redo", "Redo");
+
+    toolbar.appendChild(btnBold);
+    toolbar.appendChild(btnItalic);
+    toolbar.appendChild(btnBullet);
+    toolbar.appendChild(btnNumber);
+    toolbar.appendChild(btnUndo);
+    toolbar.appendChild(btnRedo);
+
+    // Create editor element
+    const editor = document.createElement("div");
+    editor.className = "rte-editor";
+    editor.contentEditable = "true";
+    
+    // Set initial content
+    const initVal = textarea.value || "";
+    editor.innerHTML = initVal.includes('<') ? initVal : initVal.replace(/\r?\n/g, '<br>');
+
+    // Sync from editor to textarea on input
+    editor.addEventListener("input", () => {
+      textarea.value = editor.innerHTML;
+      textarea.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    // Update toolbar active states on selection change
+    function updateToolbarState() {
+      btnBold.classList.toggle("active", document.queryCommandState("bold"));
+      btnItalic.classList.toggle("active", document.queryCommandState("italic"));
+      btnBullet.classList.toggle("active", document.queryCommandState("insertUnorderedList"));
+      btnNumber.classList.toggle("active", document.queryCommandState("insertOrderedList"));
+    }
+
+    editor.addEventListener("keyup", updateToolbarState);
+    editor.addEventListener("mouseup", updateToolbarState);
+
+    container.appendChild(toolbar);
+    container.appendChild(editor);
+
+    // Insert container after textarea
+    textarea.parentNode.insertBefore(container, textarea.nextSibling);
+
+    // Store reference
+    rteEditors[id] = editor;
+  });
+}
+
 function getValue(id) {
+  if (id === "eta") {
+    const dateInput = document.getElementById("etaDate");
+    const reasonInput = document.getElementById("etaReason");
+    if (!dateInput) return "";
+    const dateVal = dateInput.value;
+    const reasonVal = reasonInput ? reasonInput.value.trim() : "";
+    if (!dateVal) return "";
+    const prettyDate = toPrettyDate(dateVal); // e.g. "10/05/2026"
+    return reasonVal ? `${prettyDate} - ${reasonVal}` : prettyDate;
+  }
+
   const element = document.getElementById(id);
-  return element ? element.value.trim() : "";
+  if (!element) return "";
+  if (RTE_FIELDS.includes(id) && rteEditors[id]) {
+    return rteEditors[id].innerHTML.trim();
+  }
+  return element.value.trim();
 }
 
 function setValue(id, value) {
+  if (id === "eta") {
+    const dateInput = document.getElementById("etaDate");
+    const reasonInput = document.getElementById("etaReason");
+    if (!dateInput) return;
+
+    if (!value) {
+      dateInput.value = "";
+      if (reasonInput) reasonInput.value = "";
+      return;
+    }
+
+    // Parse combined value, e.g., "10/05/2026 - Reason" or ISO date
+    const parts = String(value).split(" - ");
+    const datePart = parts[0] ? parts[0].trim() : "";
+    const reasonPart = parts[1] ? parts[1].trim() : "";
+
+    let isoDate = "";
+    if (datePart.match(/^\d{4}-\d{2}-\d{2}$/)) {
+      isoDate = datePart;
+    } else if (datePart.match(/^\d{1,2}\/\d{1,2}\/\d{4}$/)) {
+      const dParts = datePart.split("/");
+      const day = dParts[0].padStart(2, "0");
+      const month = dParts[1].padStart(2, "0");
+      const year = dParts[2];
+      isoDate = `${year}-${month}-${day}`;
+    } else {
+      try {
+        const d = new Date(datePart);
+        if (!isNaN(d.getTime())) {
+          const month = String(d.getMonth() + 1).padStart(2, "0");
+          const day = String(d.getDate()).padStart(2, "0");
+          isoDate = `${d.getFullYear()}-${month}-${day}`;
+        }
+      } catch (e) {}
+    }
+
+    dateInput.value = isoDate;
+    if (reasonInput) reasonInput.value = reasonPart;
+    return;
+  }
+
   const element = document.getElementById(id);
   if (element) {
     element.value = value || "";
-    // Verify the value was actually set
-    const actualValue = element.value;
-    console.log('setValue: set', id, 'to', value ? value.substring(0, 50) : "(empty)");
-    console.log('setValue: verify - element.value is now:', actualValue ? actualValue.substring(0, 50) : "(empty)");
     
-    // Force a change event in case something is listening
+    if (RTE_FIELDS.includes(id) && rteEditors[id]) {
+      const formatted = value || "";
+      const targetHtml = formatted.includes('<') ? formatted : formatted.replace(/\r?\n/g, '<br>');
+      if (rteEditors[id].innerHTML !== targetHtml) {
+        rteEditors[id].innerHTML = targetHtml;
+      }
+    }
+    
+    console.log('setValue: set', id, 'to', value ? value.substring(0, 50) : "(empty)");
     element.dispatchEvent(new Event('change', { bubbles: true }));
   } else {
     console.log('setValue: ERROR - element', id, 'not found!');
   }
-}
-
-function getValue(id) {
-  const element = document.getElementById(id);
-  return element ? element.value.trim() : "";
 }
 
 function collectFormData() {
@@ -163,7 +313,7 @@ function renderPreview() {
         ${rows.map(([label, value]) => `
           <tr>
             <td class="label">${label}</td>
-            <td class="value">${(value || '').replace(/\n/g, '<br>')}</td>
+            <td class="value">${value || ''}</td>
           </tr>
         `).join('')}
       </table>
@@ -248,7 +398,8 @@ function bindActions() {
   document.getElementById("exportTestBtn").addEventListener("click", () => exportDoc("test"));
   document.getElementById("exportBothBtn").addEventListener("click", () => exportDoc("both"));
 
-  FIELD_IDS.forEach((id) => {
+  const allInputs = [...FIELD_IDS, "etaDate", "etaReason"];
+  allInputs.forEach((id) => {
     const input = document.getElementById(id);
     if (!input) {
       return;
@@ -769,10 +920,121 @@ function exportFallbackDocx(dataObj, outName) {
   const VALUE_FILL_ALT = 'DEEAF6';  // Accent1 Lighter 80% (band2)
 
 
+  function convertHtmlToOoxml(html, isLabel, rowIdx) {
+    const parser = new DOMParser();
+    // Convert newlines to breaks if they aren't HTML already
+    const formattedHtml = String(html || '').includes('<') ? html : String(html || '').replace(/\r?\n/g, '<br>');
+    const doc = parser.parseFromString(`<div>${formattedHtml || ''}</div>`, 'text/html');
+    const root = doc.body.firstChild;
+
+    const fill = (rowIdx === 0) ? LABEL_FILL : (isLabel ? LABEL_FILL : (rowIdx % 2 === 0 ? VALUE_FILL : VALUE_FILL_ALT));
+    const defaultBold = (isLabel || rowIdx === 0);
+    const defaultColor = (isLabel || rowIdx === 0) ? 'FFFFFF' : '000000';
+
+    let paragraphsXml = [];
+    let currentRuns = [];
+
+    function flushParagraph(isBullet = false, isNumbered = false, numIndex = 1) {
+      if (currentRuns.length === 0 && !isBullet && !isNumbered) {
+        return;
+      }
+      const runsXml = currentRuns.join('');
+      currentRuns = [];
+
+      const beforeSp = isBullet || isNumbered ? "20" : "60";
+      const afterSp = isBullet || isNumbered ? "20" : "60";
+
+      let pPrInner = `<w:spacing w:before="${beforeSp}" w:after="${afterSp}"/>`;
+      if (isBullet || isNumbered) {
+        pPrInner += `<w:ind w:left="360" w:hanging="180"/>`;
+      }
+
+      paragraphsXml.push(`<w:p><w:pPr>${pPrInner}</w:pPr>${runsXml}</w:p>`);
+    }
+
+    function traverse(node, state = { bold: defaultBold, italic: false }) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const text = node.textContent;
+        if (text) {
+          const boldPart = state.bold ? '<w:b/><w:bCs/>' : '';
+          const italicPart = state.italic ? '<w:i/><w:iCs/>' : '';
+          const colorPart = `<w:color w:val="${defaultColor}"/>`;
+
+          currentRuns.push(
+            `<w:r><w:rPr>${boldPart}${italicPart}${colorPart}<w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>` +
+            `<w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r>`
+          );
+        }
+      } else if (node.nodeType === Node.ELEMENT_NODE) {
+        const tagName = node.tagName.toLowerCase();
+        const nextState = { ...state };
+
+        if (tagName === 'b' || tagName === 'strong') {
+          nextState.bold = true;
+        } else if (tagName === 'i' || tagName === 'em') {
+          nextState.italic = true;
+        } else if (tagName === 'br') {
+          currentRuns.push('<w:r><w:br w:type="textWrapping"/></w:r>');
+        } else if (tagName === 'li') {
+          flushParagraph();
+
+          const isBullet = node.parentNode && node.parentNode.tagName.toLowerCase() === 'ul';
+          const isNumbered = node.parentNode && node.parentNode.tagName.toLowerCase() === 'ol';
+          
+          let index = 1;
+          if (isNumbered) {
+            let sibling = node.previousSibling;
+            while (sibling) {
+              if (sibling.nodeType === Node.ELEMENT_NODE && sibling.tagName.toLowerCase() === 'li') {
+                index++;
+              }
+              sibling = sibling.previousSibling;
+            }
+          }
+
+          const prefix = isBullet ? '• ' : `${index}. `;
+          const prefixBold = defaultBold ? '<w:b/><w:bCs/>' : '';
+          const prefixColor = `<w:color w:val="${defaultColor}"/>`;
+          currentRuns.push(
+            `<w:r><w:rPr>${prefixBold}${prefixColor}<w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>` +
+            `<w:t xml:space="preserve">${prefix}</w:t></w:r>`
+          );
+
+          for (let child of node.childNodes) {
+            traverse(child, nextState);
+          }
+
+          flushParagraph(isBullet, isNumbered, index);
+          return;
+        } else if (tagName === 'p' || tagName === 'div') {
+          flushParagraph();
+          for (let child of node.childNodes) {
+            traverse(child, nextState);
+          }
+          flushParagraph();
+          return;
+        }
+
+        for (let child of node.childNodes) {
+          traverse(child, nextState);
+        }
+      }
+    }
+
+    for (let child of root.childNodes) {
+      traverse(child);
+    }
+    flushParagraph();
+
+    if (paragraphsXml.length === 0) {
+      paragraphsXml.push(`<w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr></w:p>`);
+    }
+
+    return paragraphsXml.join('');
+  }
+
   function cellXml(text, width, isLabel, rowIdx) {
     const fill = (rowIdx === 0) ? LABEL_FILL : (isLabel ? LABEL_FILL : (rowIdx % 2 === 0 ? VALUE_FILL : VALUE_FILL_ALT));
-    const boldXml  = (isLabel || rowIdx === 0) ? '<w:b/><w:bCs/>' : '';
-    const colorXml = (isLabel || rowIdx === 0) ? '<w:color w:val="FFFFFF"/>' : '';
     const shd = `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>`;
     const bdr =
       '<w:tcBorders>' +
@@ -781,15 +1043,10 @@ function exportFallbackDocx(dataObj, outName) {
       '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="FFFFFF"/>' +
       '<w:right  w:val="single" w:sz="4" w:space="0" w:color="FFFFFF"/>' +
       '</w:tcBorders>';
-    const lines = String(text || '').split(/\r?\n/);
-    const runs = lines.map((line, i) => {
-      const br = i < lines.length - 1 ? '<w:br w:type="textWrapping"/>' : '';
-      return `<w:r><w:rPr>${boldXml}${colorXml}<w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>` +
-             `<w:t xml:space="preserve">${escapeXml(line)}</w:t>${br}</w:r>`;
-    }).join('');
+    const bodyXml = convertHtmlToOoxml(text, isLabel, rowIdx);
     return `<w:tc>` +
       `<w:tcPr><w:tcW w:w="${width}" w:type="dxa"/>${bdr}${shd}</w:tcPr>` +
-      `<w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr>${runs}</w:p>` +
+      `${bodyXml}` +
       `</w:tc>`;
   }
 
@@ -1052,6 +1309,7 @@ async function exportDoc(kind = "analysis") {
 async function boot() {
   bindTabs();
   bindActions();
+  initRichTextEditors();
   await initializeFromJira();
   renderPreview();
 }
