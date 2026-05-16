@@ -22,13 +22,7 @@ const FIELD_IDS = [
   "proposalStructure",
   "rootCauseAnalysis",
   "analyzedEnvironment",
-  "failedTicketNotes",
-  "testEnvironment",
-  "currentBehavior",
-  "expectedBehavior",
-  "stepsScopeTesting",
-  "unitTestCases",
-  "regressionTesting"
+  "failedTicketNotes"
 ];
 
 const tabs = Array.from(document.querySelectorAll(".tab"));
@@ -298,15 +292,6 @@ function renderPreview() {
     ['Analyzed Environment', data.analyzedEnvironment]
   ];
 
-  const testRows = [
-    ['Test Environment', data.testEnvironment],
-    ['Current Behavior', data.currentBehavior],
-    ['Expected Behavior', data.expectedBehavior],
-    ['Steps / Scope for Testing', data.stepsScopeTesting],
-    ['Unit Test Cases', data.unitTestCases],
-    ['Regression Testing', data.regressionTesting]
-  ];
-
   const buildTable = (rows) => {
     return `
       <table class="doc-table">
@@ -324,8 +309,6 @@ function renderPreview() {
     <div class="doc-page">
       <h3>Analysis:</h3>
       ${buildTable(analysisRows)}
-      <h3 class="doc-section-title">Test:</h3>
-      ${buildTable(testRows)}
     </div>
   `;
 
@@ -396,8 +379,6 @@ function bindActions() {
   document.getElementById("saveDraftBtn").addEventListener("click", saveDraft);
   document.getElementById("loadDraftBtn").addEventListener("click", loadDraft);
   document.getElementById("exportAnalysisBtn").addEventListener("click", () => exportDoc("analysis"));
-  document.getElementById("exportTestBtn").addEventListener("click", () => exportDoc("test"));
-  document.getElementById("exportBothBtn").addEventListener("click", () => exportDoc("both"));
 
   const allInputs = [...FIELD_IDS, "etaDate", "etaReason"];
   allInputs.forEach((id) => {
@@ -478,20 +459,7 @@ async function fetchTemplateBuffer(path) {
   return await res.arrayBuffer();
 }
 
-function normalizeForTestTemplate(data) {
-  return {
-    jiraNumber: data.jiraNumber,
-    jiraTitle: data.jiraTitle,
-    testEnvironment: data.testEnvironment,
-    currentBehavior: data.currentBehavior,
-    expectedBehavior: data.expectedBehavior,
-    stepsScopeTesting: data.stepsScopeTesting,
-    unitTestCases: data.unitTestCases,
-    regressionTesting: data.regressionTesting,
-    developer: data.developer,
-    date: toPrettyDate(data.date)
-  };
-}
+
 
 async function exportSingle(templatePath, dataObj, outName) {
   if (!window.PizZip || !window.saveAs) {
@@ -1109,23 +1077,9 @@ function exportFallbackDocx(dataObj, outName) {
                                           dataObj.failedTicketNotes    || ''],
   ];
 
-  const testRows = [
-    ['Test Environment',          dataObj.testEnvironment   || ''],
-    ['Current Behavior',          dataObj.currentBehavior   || ''],
-    ['Expected Behavior',         dataObj.expectedBehavior  || ''],
-    ['Steps / Scope for Testing', dataObj.stepsScopeTesting || ''],
-    ['Unit Test Cases',           dataObj.unitTestCases     || ''],
-    ['Regression Testing',        dataObj.regressionTesting || ''],
-  ];
-  const hasTestData = testRows.some(([, v]) => v.trim() !== '');
-
   // â”€â”€ document.xml â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   let body = boldTitle('Analysis Document');
   body += buildTable(analysisRows);
-  if (hasTestData) {
-    body += sectionTitle('Test:');
-    body += buildTable(testRows);
-  }
   body += `<w:sectPr>` +
     `<w:pgSz w:w="12240" w:h="15840"/>` +
     `<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" ` +
@@ -1289,17 +1243,9 @@ async function exportDoc(kind = "analysis") {
 
     const safeTicket = data.jiraNumber.replace(/[^a-zA-Z0-9-_]/g, "_");
 
-    if (kind === "analysis" || kind === "both") {
-      const analysisData = normalizeForTemplate(data);
-      await exportSingle("template/Analysis_Document_Template.docx", analysisData, `${safeTicket}_analysis.docx`);
-      chrome.runtime.sendMessage({ type: "SAVE_EXPORT_HISTORY", payload: { jiraNumber: data.jiraNumber, jiraTitle: data.jiraTitle, exportedAt: new Date().toISOString(), type: "analysis" } });
-    }
-
-    if (kind === "test" || kind === "both") {
-      const testData = normalizeForTestTemplate(data);
-      await exportSingle("template/Test_Document_Template.docx", testData, `${safeTicket}_test.docx`);
-      chrome.runtime.sendMessage({ type: "SAVE_EXPORT_HISTORY", payload: { jiraNumber: data.jiraNumber, jiraTitle: data.jiraTitle, exportedAt: new Date().toISOString(), type: "test" } });
-    }
+    const analysisData = normalizeForTemplate(data);
+    await exportSingle("template/Analysis_Document_Template.docx", analysisData, `${safeTicket}_analysis.docx`);
+    chrome.runtime.sendMessage({ type: "SAVE_EXPORT_HISTORY", payload: { jiraNumber: data.jiraNumber, jiraTitle: data.jiraTitle, exportedAt: new Date().toISOString(), type: "analysis" } });
 
     setStatus("DOCX export(s) completed.");
   } catch (error) {
