@@ -613,9 +613,10 @@ async function exportSingle(templatePath, dataObj, outName) {
           console.warn('Automatic unescape of Word-tags failed', unescErr);
         }
 
-        const outBlob = zip.generate({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-        window.saveAs(outBlob, outName);
-        setStatus('Exported using direct template replacement.');
+        // Token replacement succeeded — but use our styled fallback writer
+        // so the output always matches Grid Table 5 Dark - Accent 1 theme.
+        exportFallbackDocx(dataObj, outName);
+        setStatus('Exported analysis document.');
         return;
       }
 
@@ -672,9 +673,9 @@ async function exportSingle(templatePath, dataObj, outName) {
       }
 
       if (fallbackApplied) {
-        const outBlob2 = zip.generate({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-        window.saveAs(outBlob2, outName);
-        setStatus('Exported after label-based fallback replacements.');
+        // label-based replacement also uses styled fallback so colours are consistent
+        exportFallbackDocx(dataObj, outName);
+        setStatus('Exported analysis document.');
         return;
       }
 
@@ -763,21 +764,22 @@ function exportFallbackDocx(dataObj, outName) {
   const TABLE_W = LABEL_W + VALUE_W;
 
   // Explicit inline colours — guaranteed to work in every Word version
-  const LABEL_FILL = '1F3864';  // dark navy
-  const VALUE_FILL     = 'BDD7EE';  // Accent1 Lighter 60% (Grid Table 5 Dark - Accent1 band1)
-  const VALUE_FILL_ALT = 'DEEAF1';  // Accent1 Lighter 80% (band2 alternating row)
+  const LABEL_FILL     = '4472C4';  // Accent 1 (Grid Table 5 Dark - Accent 1)
+  const VALUE_FILL     = 'BDD7EE';  // Accent1 Lighter 60% (band1)
+  const VALUE_FILL_ALT = 'DEEAF6';  // Accent1 Lighter 80% (band2)
+
 
   function cellXml(text, width, isLabel, rowIdx) {
-    const fill = isLabel ? LABEL_FILL : (rowIdx % 2 === 0 ? VALUE_FILL : VALUE_FILL_ALT);
-    const boldXml  = isLabel ? '<w:b/><w:bCs/>' : '';
-    const colorXml = isLabel ? '<w:color w:val="FFFFFF"/>' : '';
+    const fill = (rowIdx === 0) ? LABEL_FILL : (isLabel ? LABEL_FILL : (rowIdx % 2 === 0 ? VALUE_FILL : VALUE_FILL_ALT));
+    const boldXml  = (isLabel || rowIdx === 0) ? '<w:b/><w:bCs/>' : '';
+    const colorXml = (isLabel || rowIdx === 0) ? '<w:color w:val="FFFFFF"/>' : '';
     const shd = `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>`;
     const bdr =
       '<w:tcBorders>' +
-      '<w:top    w:val="single" w:sz="4" w:space="0" w:color="4472C4"/>' +
-      '<w:left   w:val="single" w:sz="4" w:space="0" w:color="4472C4"/>' +
-      '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="4472C4"/>' +
-      '<w:right  w:val="single" w:sz="4" w:space="0" w:color="4472C4"/>' +
+      '<w:top    w:val="single" w:sz="4" w:space="0" w:color="FFFFFF"/>' +
+      '<w:left   w:val="single" w:sz="4" w:space="0" w:color="FFFFFF"/>' +
+      '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="FFFFFF"/>' +
+      '<w:right  w:val="single" w:sz="4" w:space="0" w:color="FFFFFF"/>' +
       '</w:tcBorders>';
     const lines = String(text || '').split(/\r?\n/);
     const runs = lines.map((line, i) => {
@@ -791,8 +793,8 @@ function exportFallbackDocx(dataObj, outName) {
       `</w:tc>`;
   }
 
-  function tableRow(label, value) {
-    return `<w:tr>${cellXml(label, LABEL_W, true)}${cellXml(value, VALUE_W, false)}</w:tr>`;
+  function tableRow(label, value, rowIdx) {
+    return `<w:tr>${cellXml(label, LABEL_W, true, rowIdx)}${cellXml(value, VALUE_W, false, rowIdx)}</w:tr>`;
   }
 
   // Table — NO tblStyle; all colours are inline direct formatting
