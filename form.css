@@ -1,0 +1,251 @@
+:root {
+  --bg: #f2f7f3;
+  --ink: #112127;
+  --muted: #4c656f;
+  --card: #fcfffd;
+  --line: #d5e3da;
+  --primary: #126e59;
+  --primary-dark: #0e5848;
+  --ghost: #e7f2ed;
+  --accent: #b36a2e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: "Segoe UI Variable", "Candara", "Franklin Gothic Medium", sans-serif;
+  background: linear-gradient(165deg, #edf4ef, #e7efec 35%, #f5eee4);
+  position: relative;
+}
+
+.ambient {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 10% 20%, rgba(18, 110, 89, 0.08), transparent 38%),
+    radial-gradient(circle at 80% 0%, rgba(179, 106, 46, 0.09), transparent 30%);
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-end;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(252, 255, 253, 0.92);
+  backdrop-filter: blur(6px);
+}
+
+h1 {
+  margin: 0;
+  font-size: 28px;
+  letter-spacing: 0.2px;
+}
+
+.muted {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.top-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.primary {
+  color: #fff;
+  background: linear-gradient(125deg, var(--primary), var(--primary-dark));
+}
+
+.ghost {
+  color: var(--ink);
+  background: var(--ghost);
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  padding: 14px 20px 0;
+}
+
+.tab {
+  background: #dce8e2;
+  color: #29424a;
+}
+
+.tab.active {
+  background: #fff;
+  box-shadow: 0 1px 0 #fff;
+  border: 1px solid var(--line);
+  border-bottom-color: #fff;
+}
+
+main {
+  padding: 0 20px 16px;
+}
+
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px;
+  animation: lift 180ms ease;
+}
+
+@keyframes lift {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.grid {
+  display: grid;
+  gap: 14px;
+}
+
+.grid.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid.one {
+  grid-template-columns: 1fr;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 700;
+  color: #2b4048;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+input,
+textarea {
+  width: 100%;
+  border: 1px solid #c7d8d0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: 500 14px "Segoe UI Variable", "Candara", sans-serif;
+  background: #fbfefc;
+  color: var(--ink);
+}
+
+input:focus,
+textarea:focus {
+  outline: 2px solid rgba(18, 110, 89, 0.25);
+  border-color: var(--primary);
+}
+
+.preview {
+  display: flex;
+  justify-content: center;
+  padding: 24px;
+  background: transparent;
+}
+
+.doc-page {
+  width: 900px;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(16, 40, 30, 0.12);
+  padding: 48px 56px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.doc-page h3 {
+  margin: 0 0 18px 0;
+  font-weight: 700;
+}
+
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 18px;
+}
+
+.doc-table td {
+  padding: 8px 12px;
+  vertical-align: top;
+  border: 0;
+}
+
+.doc-table td.label {
+  width: 38%;
+  background: #2f6fa8;
+  color: white;
+  font-weight: 700;
+}
+
+.doc-table td.value {
+  background: rgba(47,111,168,0.08);
+  color: var(--ink);
+}
+
+.doc-section-title {
+  margin-top: 20px;
+  margin-bottom: 8px;
+  font-weight: 800;
+}
+
+.status-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+  background: rgba(252, 255, 253, 0.96);
+  color: #2e4952;
+  font-size: 13px;
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .top-actions {
+    flex-wrap: wrap;
+  }
+
+  .grid.two {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,57 @@
+:root {
+  --bg-1: #f5efe4;
+  --bg-2: #e7dfd1;
+  --ink: #1f2328;
+  --ink-soft: #4a525c;
+  --accent: #b14b2d;
+  --accent-2: #244b7a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  font-family: "Segoe UI Variable", "Bahnschrift", "Trebuchet MS", sans-serif;
+  color: var(--ink);
+  background: radial-gradient(circle at top left, var(--bg-1), var(--bg-2));
+}
+
+.popup-shell {
+  padding: 18px;
+}
+
+h1 {
+  font-size: 20px;
+  margin: 0;
+  letter-spacing: 0.2px;
+}
+
+.sub {
+  margin: 10px 0 16px;
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+
+.primary {
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: #fff;
+  font-weight: 700;
+  background: linear-gradient(125deg, var(--accent), var(--accent-2));
+  cursor: pointer;
+}
+
+.primary:hover {
+  filter: brightness(1.05);
+}
+
+.status {
+  margin: 10px 0 0;
+  min-height: 20px;
+  font-size: 13px;
+}

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JIRA Analysis Workspace</title>
+    <link rel="stylesheet" href="form.css" />
+  </head>
+  <body>
+    <div class="ambient"></div>
+
+    <header class="topbar">
+      <div>
+        <h1>JIRA Analysis Workspace</h1>
+        <p class="muted">Capture analysis and test details, then export a DOCX document.</p>
+      </div>
+      <div class="top-actions">
+        <button id="saveDraftBtn" class="ghost">Save Draft</button>
+        <button id="loadDraftBtn" class="ghost">Load Draft</button>
+        <button id="exportAnalysisBtn" class="primary">Export Analysis DOCX</button>
+        <button id="exportTestBtn" class="primary">Export Test DOCX</button>
+        <button id="exportBothBtn" class="primary">Export Both</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Analysis tabs">
+      <button class="tab active" data-tab="analysis" role="tab" aria-selected="true">Analysis</button>
+      <button class="tab" data-tab="test" role="tab" aria-selected="false">Test</button>
+      <button class="tab" data-tab="preview" role="tab" aria-selected="false">Preview</button>
+    </nav>
+
+    <main>
+      <section class="panel active" id="panel-analysis" role="tabpanel">
+        <div class="grid two">
+          <label>Project<input id="project" type="text" value="Uniphy" /></label>
+          <label>Date<input id="date" type="date" /></label>
+          <label>Developer
+            <select id="developer">
+              <option value="">Select developer</option>
+              <option value="Deepika">Deepika</option>
+              <option value="Roshni">Roshni</option>
+              <option value="Dinesh">Dinesh</option>
+              <option value="Kumaran">Kumaran</option>
+              <option value="Parkavi">Parkavi</option>
+              <option value="Ramprathosh">Ramprathosh</option>
+              <option value="Adharsh">Adharsh</option>
+              <option value="Albright">Albright</option>
+              <option value="Sanjana">Sanjana</option>
+              <option value="Gayathri">Gayathri</option>
+            </select>
+          </label>
+          <label>JIRA Number<input id="jiraNumber" type="text" /></label>
+          <label class="full">JIRA Title<input id="jiraTitle" type="text" /></label>
+          <label class="full">Requirements Overview<textarea id="requirementsOverview" rows="4"></textarea></label>
+          <label>Triage Point<input id="triagePoint" type="text" /></label>
+          <label>Bug/Feature
+            <select id="bugFeature">
+              <option value="">Select type</option>
+              <option value="Bug">Bug</option>
+              <option value="Feature">Feature</option>
+            </select>
+          </label>
+          <label>Story Point<input id="storyPoint" type="text" /></label>
+          <label>ETA<input id="eta" type="text" /></label>
+          <label class="full">Scope<textarea id="scope" rows="3"></textarea></label>
+          <label class="full">Existing Structure<textarea id="existingStructure" rows="4"></textarea></label>
+          <label class="full">Why It Is Not Working<textarea id="whyNotWorking" rows="4"></textarea></label>
+          <label class="full">Proposal Structure<textarea id="proposalStructure" rows="4"></textarea></label>
+          <label class="full">Root Cause Analysis<textarea id="rootCauseAnalysis" rows="4"></textarea></label>
+          <label class="full">Analyzed Environment<textarea id="analyzedEnvironment" rows="3"></textarea></label>
+          <label class="full">If Ticket was Failed — Mention why it was failing, how it was missed &amp; Actions taken<textarea id="failedTicketNotes" rows="4"></textarea></label>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-test" role="tabpanel" hidden>
+        <div class="grid one">
+          <label>Test Environment<textarea id="testEnvironment" rows="3"></textarea></label>
+          <label>Current Behavior<textarea id="currentBehavior" rows="3"></textarea></label>
+          <label>Expected Behavior<textarea id="expectedBehavior" rows="3"></textarea></label>
+          <label>Steps/Scope for Testing<textarea id="stepsScopeTesting" rows="4"></textarea></label>
+          <label>Unit Test Cases<textarea id="unitTestCases" rows="5"></textarea></label>
+          <label>Regression Testing<textarea id="regressionTesting" rows="4"></textarea></label>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-preview" role="tabpanel" hidden>
+        <article id="preview" class="preview"></article>
+      </section>
+    </main>
+
+    <footer class="status-bar">
+      <span id="statusMsg">Ready.</span>
+      <span id="capturedMeta"></span>
+    </footer>
+
+    <!-- Local vendor builds (required for extension CSP) -->
+    <script src="libs/pizzip.js"></script>
+    <script src="libs/docxtemplater.js"></script>
+    <script src="libs/FileSaver.js"></script>
+    <script src="form.js"></script>
+  </body>
+</html>
