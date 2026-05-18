@@ -1244,7 +1244,7 @@ async function exportDoc(kind = "analysis") {
     const safeTicket = data.jiraNumber.replace(/[^a-zA-Z0-9-_]/g, "_");
 
     const analysisData = normalizeForTemplate(data);
-    await exportSingle("template/Analysis_Document_Template.docx", analysisData, `${safeTicket}_analysis.docx`);
+    await exportSingle("template/Analysis_Document_Template.docx", analysisData, `${safeTicket}_Analysis_Document.docx`);
     chrome.runtime.sendMessage({ type: "SAVE_EXPORT_HISTORY", payload: { jiraNumber: data.jiraNumber, jiraTitle: data.jiraTitle, exportedAt: new Date().toISOString(), type: "analysis" } });
 
     setStatus("DOCX export(s) completed.");
